@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+
+*.swp
+*.swo
+*~
+
+*.o
+*.obj
+*.exe
+tst/main

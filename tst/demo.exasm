@@ -1,0 +1,53 @@
+
+tst                                 /demo.o:     file format pe-x86-64
+
+
+Disassembly of section .text:
+
+<add>:
+    push                                Base_ptr
+    move                                Stack_ptr, Base_ptr
+    move                                Ex_Counter, DWORD PTR [Base_ptr+0x10]
+    move                                Ex_Data, DWORD PTR [Base_ptr+0x18]
+    move                                DWORD PTR [Base_ptr+0x10], Ex_Data
+    move                                DWORD PTR [Base_ptr+0x18], Ex_Accumulator
+    add                                 Ex_Accumulator,Ex_Data
+    pop                                 Base_ptr
+    return                              
+
+<main>:
+    push                                Base_ptr
+    move                                Stack_ptr, Base_ptr
+    subtract                            Stack_ptr,0x30
+    call                                <main+0xd>
+    move                                0x5, DWORD PTR [Base_ptr-0xc]
+    move                                0x7, DWORD PTR [Base_ptr-0x10]
+    move                                0x0, DWORD PTR [Base_ptr-0x4]
+    move                                0x0, DWORD PTR [Base_ptr-0x8]
+    jump                                <main+0x3f>
+    move                                DWORD PTR [Base_ptr-0x8], Ex_Data
+    move                                DWORD PTR [Base_ptr-0xc], Ex_Accumulator
+    move                                Ex_Accumulator, Ex_Counter
+    call                                <add>
+    add                                 DWORD PTR [Base_ptr-0x4],Ex_Accumulator
+    add                                 DWORD PTR [Base_ptr-0x8],0x1
+    compare                             DWORD PTR [Base_ptr-0x8],0x9
+    jump_if_less_or_equal               <main+0x2b>
+    move                                DWORD PTR [Base_ptr-0x4], Ex_Accumulator
+    add                                 Stack_ptr,0x30
+    pop                                 Base_ptr
+    return                              
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 
+    nop                                 

@@ -1,0 +1,10 @@
+pc.a.test:
+move            Accumulator, [Stack_ptr]
+add             Accumulator, 8
+subtract        Accumulator, 4
+multiply        Accumulator, Accumulator
+++              Accumulator
+jump_if_equal   label
+move_with_0_extend
+move_with_sign_ext
+call            pc.a.test

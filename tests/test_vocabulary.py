@@ -1,0 +1,104 @@
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+
+REPO = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "convert_tool"))
+
+import asm_to_intel
+import intel2exasm
+
+SYNTAX = (REPO / "syntax" / "exasm.vim").read_text(encoding="utf-8")
+
+KEYWORD_RE = re.compile(r"^\s*syntax keyword (\w+) (.*)$")
+MATCH_RE = re.compile(r'^\s*syntax match (\w+)\s+"([^"]+)"')
+GROUPS = {
+    "exasmInstruction", "exasmReg8", "exasmReg16", "exasmReg32", "exasmReg64",
+    "exasmSegReg32", "exasmSegReg64",
+}
+
+# Python 翻译自 syntax/exasm.vim 的 exasmInstructionComplex 正则
+# （vim 的 \v 模式：move(_\d+b_to_\d+b)?_?(_with_)?(0|sign)_ext(end)?(_\d+b_to_\d+b)?）
+COMPLEX_MOV_RE = re.compile(
+    r"move(?:_\d+b_to_\d+b)?_?(?:_with_)?(?:0|sign)_ext(?:end)?(?:_\d+b_to_\d+b)?"
+)
+
+
+def syntax_words():
+    words = set()
+    for line in SYNTAX.splitlines():
+        m = KEYWORD_RE.match(line)
+        if m and m.group(1) in GROUPS:
+            words.update(m.group(2).split())
+    return words
+
+
+def syntax_matches():
+    matches = {}
+    for line in SYNTAX.splitlines():
+        match = MATCH_RE.match(line)
+        if match:
+            matches[match.group(1)] = match.group(2)
+    return matches
+
+
+class TestVocabulary(unittest.TestCase):
+    def test_register_maps_are_inverses(self):
+        self.assertEqual(
+            sorted(intel2exasm.REG_REV_MAP.items()),
+            sorted((v, k) for k, v in asm_to_intel.REG_MAP.items()),
+        )
+
+    def test_dialect_words_covered_by_syntax(self):
+        words = syntax_words()
+        missing = [
+            w for w in set(asm_to_intel.INSTR_MAP) | set(intel2exasm.INSTR_REV_MAP.values())
+            if w not in words
+        ]
+        self.assertEqual(missing, [])
+
+    def test_register_words_covered_by_syntax(self):
+        words = syntax_words()
+        regs = set(intel2exasm.REG_REV_MAP.values()) | set(asm_to_intel.REG_MAP)
+        self.assertEqual([w for w in regs if w not in words], [])
+
+    @unittest.skipUnless(shutil.which("vim"), "Vim is required")
+    def test_r8_r15_register_syntax_matches(self):
+        patterns = syntax_matches()
+        cases = {
+            "exasmRegRxBitSuffix": ("r8_32bit", "r15_8bit"),
+            "exasmRegRxDefault": ("r8", "r15"),
+        }
+        for group, words in cases.items():
+            for word in words:
+                with self.subTest(group=group, word=word):
+                    command = (
+                        f"if matchstr('{word}', '{patterns[group]}') !=# '{word}'"
+                        " | cquit | endif"
+                    )
+                    subprocess.run(
+                        [shutil.which("vim"), "-Nu", "NONE", "-n", "-es",
+                         "-c", command, "-c", "qa!"],
+                        check=True,
+                    )
+
+    def test_special_mov_words_covered_by_syntax(self):
+        for word in intel2exasm.SPECIAL_INSTR.values():
+            self.assertIsNotNone(COMPLEX_MOV_RE.fullmatch(word), word)
+        for pattern, _ in asm_to_intel.SPECIAL_MOV:
+            matched = [w for w in intel2exasm.SPECIAL_INSTR.values() if re.search(pattern, w)]
+            self.assertTrue(matched, pattern)
+
+    def test_special_mov_bijection(self):
+        patterns = {repl: pat for pat, repl in asm_to_intel.SPECIAL_MOV}
+        for intel_word, dialect_word in intel2exasm.SPECIAL_INSTR.items():
+            with self.subTest(intel=intel_word):
+                self.assertIn(intel_word, patterns)
+                self.assertIsNotNone(re.search(patterns[intel_word], dialect_word))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,4 @@
+<_start>:
+    subtract                            Ex_Stack_ptr,0xc
+    move                                Ex_Stack_ptr, Ex_Accumulator
+    return                              

@@ -1,0 +1,38 @@
+; dialect side canonical round trip
+start:
+    add                                 Accumulator, 8
+    subtract                            Accumulator, 4
+    multiply                            Accumulator
+    divide                              Base
+    add_with_carry                      Accumulator, 8
+    subtract_with_borrow                Accumulator, 4
+    multiply_signed                     Base
+    divide_signed                       Counter
+    increment                           Accumulator
+    decrement                           Accumulator
+    negate                              Accumulator
+    and                                 Accumulator, 0x1A3F
+    or                                  Accumulator, 42
+    xor                                 Ex_Accumulator, Ex_Base
+    not                                 Accumulator
+    compare                             Accumulator, 0
+    test_bitwise_and                    Ex_Accumulator, Ex_Accumulator
+    push                                Base_ptr
+    pop                                 Base_ptr
+    interrupt                           0x80
+    jump                                done
+    jump_if_greater_or_equal            done
+    jump_if_below_or_equal              done
+    call                                print
+    move                                [Stack_ptr], Accumulator
+    move_with_0_extend                  Base_8bit, Ex_Accumulator
+    move_with_sign_extend               Counter_16bit, Accumulator
+    load_effective_address              [Base_ptr+8], Accumulator
+    move                                r9_16bit, r8_8bit
+    move                                r11, r10_32bit
+    move                                [Accumulator+Counter*4], Accumulator
+    move                                [Ex_Base+0x4], Ex_Base
+    syscall                             
+    cpu_id                              
+done:
+    return                              
