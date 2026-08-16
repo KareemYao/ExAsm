@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ex_asm_to_intel.py - 将 ex_asm 源码转为 Intel 语法（NASM 风格），助记符左对齐 7 列。
+asm_to_intel.py - 将 exasm 源码转为 Intel 语法（NASM 风格），助记符左对齐 7 列。
 用法:
     python ex2intel.py input.exasm              # 输出到终端
     python ex2intel.py input.exasm output.asm   # 输出到文件
@@ -85,7 +85,7 @@ INSTR_MAP = {
     'jump_if_zero': 'jz',
     'jump_if_not_zero': 'jnz',
     'jump_if_overflow': 'jo',
-    'jump_if_no_overflow': 'jno',
+    'jump_if_not_overflow': 'jno',
     'jump_if_sign': 'js',
     'jump_if_not_sign': 'jns',
     'jump_if_parity': 'jp',
@@ -120,6 +120,19 @@ SPECIAL_MOV = [
     (r'\bmove_with_sign_extend(?:_\d+b_to_\d+b)?\b', 'movsx'),
 ]
 
+def protect_angle(text):
+    """用占位符屏蔽 <...> 符号区间，避免助记符/寄存器替换误伤 objdump 符号名。"""
+    spans = []
+    def repl(m):
+        spans.append(m.group(0))
+        return '\x00%d\x00' % (len(spans) - 1)
+    return re.sub(r'<[^<>]*>', repl, text), spans
+
+def restore_angle(text, spans):
+    for i, s in enumerate(spans):
+        text = text.replace('\x00%d\x00' % i, s)
+    return text
+
 def convert_line(line):
     """转换单行，并应用助记符左对齐（7格）"""
     # 先剥离行首行号（如果有）
@@ -139,6 +152,7 @@ def convert_line(line):
     )
 
     # ---- 替换特殊移动指令 ----
+    code, spans = protect_angle(code)
     for pattern, repl in SPECIAL_MOV:
         code = re.sub(pattern, repl, code)
 
@@ -149,6 +163,7 @@ def convert_line(line):
     # ---- 替换寄存器 ----
     for old, new in sorted(REG_MAP.items(), key=lambda x: -len(x[0])):
         code = re.sub(r'\b' + re.escape(old) + r'\b', new, code)
+    code = restore_angle(code, spans)
 
     # ---- 处理 ++ 和 -- ----
     code = re.sub(r'\+\+', 'inc', code)

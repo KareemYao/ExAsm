@@ -1,7 +1,7 @@
-" Vim syntax file for .ex_asm
+" Vim syntax file for .exasm
 " Semanticized x86 Assembly Dialect
-" Mantainer: Karl Yao
-" Latest Reversion: 2026-07-03
+" Maintainer: Karl Yao
+" Latest Revision: 2026-08-15
 
 if exists ("b:current_syntax")
     finish
@@ -12,7 +12,10 @@ syntax match exasmComment ";.*$" contains=exasmTodo
 syntax keyword exasmTodo TODO FIXME XXX 
 
 " ---- 2. Label   ----
-syntax match exasmLabel "\v[a-zA-Z0-9_.]+[a-zA-Z0-9_]:"he=e-1
+syntax match exasmLabel "\v\.?[a-zA-Z_][a-zA-Z0-9_.]*:"he=e-1
+" objdump 风格符号（Unix ELF 与 Windows PE 通用）
+syntax match exasmObjdumpRef "<[^>]\+>"
+syntax match exasmLabel "<[^>]\+>:"he=e-1
 
 " ---- 3. Mnemonic Instruction ----
 
@@ -31,7 +34,7 @@ syntax keyword exasmInstruction jump_if_above jump_if_above_or_equal
 syntax keyword exasmInstruction jump_if_below jump_if_below_or_equal
 syntax keyword exasmInstruction jump_if_carry jump_if_not_carry
 syntax keyword exasmInstruction jump_if_zero jump_if_not_zero
-syntax keyword exasmInstruction jump_if_overflow jump_if_no_overflow
+syntax keyword exasmInstruction jump_if_overflow jump_if_not_overflow
 syntax keyword exasmInstruction jump_if_sign jump_if_not_sign
 syntax keyword exasmInstruction jump_if_parity jump_if_not_parity
 
@@ -104,6 +107,7 @@ highlight default link exasmComment         Comment
 highlight default link exasmTodo            Todo
 highlight default link exasmLabel           Label
 highlight default link exasmLabelRef        Label
+highlight default link exasmObjdumpRef      Label
 highlight default link exasmInstruction     Statement
 highlight default link exasmInstructionComplex Statement
 highlight default link exasmSymbolicInst    Statement

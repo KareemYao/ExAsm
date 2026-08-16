@@ -3,7 +3,7 @@
 Vim syntax highlighting and bidirectional conversion tools for **ExAsm**, a
 semanticized Intel x86 assembly dialect: mnemonics and registers are
 full-spelled (`mov` → `move`, `rax` → `Accumulator`). The dialect is specified
-in the design doc `ex_asm 语义化 x86 汇编方言 — 命名规范 v1.3.md` (repo root).
+in the design doc `exasm 语义化 x86 汇编方言 — 命名规范.md` (repo root).
 
 ## Layout
 

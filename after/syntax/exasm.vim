@@ -11,7 +11,7 @@ function! UpdateExasmLabels()
     let labels = []
     for lnum in range(1, line('$'))
         let line = getline(lnum)
-        let label_match = matchstr(line, '^\s*\zs[a-zA-Z_][a-zA-Z0-9_.]*:\ze')
+        let label_match = matchstr(line, '^\s*\zs\.\=[a-zA-Z_][a-zA-Z0-9_.]*:\ze')
         if !empty(label_match)
             call add(labels, label_match[:-2])
         endif

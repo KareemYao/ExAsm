@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-intel2exasm.py - 将 Intel 汇编转为 ex_asm，标签顶格，指令缩进4格，助记符左对齐36列。
+intel2exasm.py - 将 Intel 汇编转为 exasm，标签顶格，指令缩进4格，助记符左对齐36列。
 """
 
 import re
@@ -36,7 +36,7 @@ INSTR_REV_MAP = {
     'jle': 'jump_if_less_or_equal', 'ja': 'jump_if_above', 'jae': 'jump_if_above_or_equal',
     'jb': 'jump_if_below', 'jbe': 'jump_if_below_or_equal', 'jc': 'jump_if_carry',
     'jnc': 'jump_if_not_carry', 'jz': 'jump_if_zero', 'jnz': 'jump_if_not_zero',
-    'jo': 'jump_if_overflow', 'jno': 'jump_if_no_overflow',
+    'jo': 'jump_if_overflow', 'jno': 'jump_if_not_overflow',
     'js': 'jump_if_sign', 'jns': 'jump_if_not_sign',
     'jp': 'jump_if_parity', 'jnp': 'jump_if_not_parity',
 }
@@ -87,6 +87,19 @@ def replace_special(text):
     text = re.sub(r'\br([1][0-5]|[8-9])([bwd])\b', r_suffix_rev, text)
     return text
 
+def protect_angle(text):
+    """用占位符屏蔽 <...> 符号区间，避免助记符/寄存器替换误伤 objdump 符号名。"""
+    spans = []
+    def repl(m):
+        spans.append(m.group(0))
+        return '\x00%d\x00' % (len(spans) - 1)
+    return re.sub(r'<[^<>]*>', repl, text), spans
+
+def restore_angle(text, spans):
+    for i, s in enumerate(spans):
+        text = text.replace('\x00%d\x00' % i, s)
+    return text
+
 def format_line(line, current_indent):
     if not line.strip():
         return '', current_indent
@@ -117,10 +130,16 @@ def format_line(line, current_indent):
         # print(f"[DEBUG] 标签行: {full!r}")
         return full, 4
 
+    # objdump 省略标记行（"..."）
+    if code_stripped == '...':
+        return '...', current_indent
+
     # 指令行
+    code_part, spans = protect_angle(code_part)
     code = replace_special(code_part)
     code = replace_instr(code)
     code = replace_regs(code)
+    code = restore_angle(code, spans)
     code = code.strip()
 
     if not code:

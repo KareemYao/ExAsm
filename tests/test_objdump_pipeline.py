@@ -10,6 +10,7 @@ import asm_to_intel
 import intel2exasm
 
 DEMO = REPO / "tst" / "demo.asm"
+MAIN = REPO / "tst" / "main.asm"
 
 
 def normalize(text):
@@ -27,6 +28,12 @@ def normalize(text):
 class TestObjdumpPipeline(unittest.TestCase):
     def test_demo_roundtrip_semantically(self):
         src = DEMO.read_text(encoding="utf-8")
+        exasm = intel2exasm.convert_file(src)
+        back = asm_to_intel.convert_file(exasm)
+        self.assertEqual(normalize(src), normalize(back))
+
+    def test_main_roundtrip_semantically(self):
+        src = MAIN.read_text(encoding="utf-8")
         exasm = intel2exasm.convert_file(src)
         back = asm_to_intel.convert_file(exasm)
         self.assertEqual(normalize(src), normalize(back))

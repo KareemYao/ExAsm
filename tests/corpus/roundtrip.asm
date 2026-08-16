@@ -100,3 +100,11 @@ jrcxz  done
 xchg   rax, rbx
 
 done: ; end
+; objdump symbols (Unix ELF + Windows PE)
+<add>:
+call   <add>
+jmp    <main+0x3f>
+call   <ret>
+call   <__libc_start_main@plt>
+jmp    <_start+0xe>
+<.plt>:

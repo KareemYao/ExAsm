@@ -1,9 +1,9 @@
-下面是我们在整个对话中逐步打磨、最终定稿的 **语义化 x86 汇编方言（.ex_asm）命名规范**（当前版本 v1.6）。  
+下面是我们在整个对话中逐步打磨、最终定稿的 **语义化 x86 汇编方言（.exasm）命名规范**（当前版本 v1.7）。  
 这份文档可以直接作为项目基点，用于后续开发 Vim 高亮、双向转换器和 Python 转译器。
 
 ---
 
-# .ex_asm 语义化 x86 汇编方言 — 命名规范 v1.6
+# .exasm 语义化 x86 汇编方言 — 命名规范 v1.7
 
 ## 一、设计原则
 
@@ -259,6 +259,14 @@
 
 - `load_effective_address` 的对象是**地址表达式**，故地址在前。
 - 单操作数指令不受影响。
+
+### 4.5 objdump 符号（Unix ELF 与 Windows PE 通用）
+反汇编产物中的 `<...>` 符号（标签定义与引用）**原样保留**，不参与语义化：
+
+- 标签定义：`<main>:`、`<.plt>:`、`<__libc_start_main@plt>:`
+- 引用 / 偏移：`<main+0x3f>`、`<_start+0xe>`、`call <add>`
+
+转换器对 `<...>` 区间做占位符保护，避免助记符/寄存器替换误伤符号名（如 `<ret>` 不被替换为 `<return>`）。语法高亮：定义归 `exasmLabel`，引用归 `exasmObjdumpRef`（链接 `Label`）。objdump 的 `...` 省略标记行原样透传。
 - 详细规则与转换器实现见 `guide.md`。
 
 ---
@@ -268,20 +276,23 @@
 | 语法组 | 包含内容 | 建议链接 |
 |--------|----------|----------|
 | `exasmComment` | `;` 注释 | `Comment` |
+| `exasmTodo` | `TODO` / `FIXME` / `XXX` | `Todo` |
 | `exasmInstruction` | 普通指令全拼 | `Statement` |
 | `exasmInstructionComplex` | 带位宽扩展传送 | `Statement` |
 | `exasmSymbolicInst` | `++` `--` 符号指令 | `Statement` |
-| `exasmReg32Ex` | `Ex_...` 寄存器 | `Type` |
+| `exasmReg32` | `Ex_...` 寄存器 | `Type` |
 | `exasmReg64` | 64 位通用寄存器（如 `Accumulator`） | `Type` |
-| `exasmSegReg` | 段寄存器（如 `Code_Segment`） | `Type` |
-| `exasmRegBitSuffix` | `rN_(8/16/32)bit`（`r8_8bit` 等） | `Type` |
+| `exasmSegReg32` | 段寄存器（如 `Code_Segment`） | `Type` |
+| `exasmSegReg64` | 段寄存器（如 `F_Segment`） | `Type` |
+| `exasmRegRxBitSuffix` | `rN_(8/16/32)bit`（`r8_8bit` 等） | `Type` |
 | `exasmReg8` | 8 位寄存器（如 `Accumulator_8bit`） | `Type` |
 | `exasmReg16` | 16 位寄存器（如 `Counter_16bit`） | `Type` |
-| `exasmRegRDefault` | `r8` ~ `r15` | `Type` |
+| `exasmRegRxDefault` | `r8` ~ `r15` | `Type` |
 | `exasmMemory` | `[...]` 区域 | `String` |
 | `exasmAddrOp` | 内存引用中的 `+` `*` | `Operator` |
 | `exasmNumber` | 立即数 | `Number` |
 | `exasmLabel` / `exasmLabelRef` | 标签定义/引用 | `Label` |
+| `exasmObjdumpRef` | objdump `<...>` 符号引用 | `Label` |
 
 ---
 
@@ -309,7 +320,8 @@
 
 | 版本 | 日期 | 变更 |
 |------|------|------|
-| v1.6 | 2026-08-15 | 新增操作数顺序约定（§4.4）：算术/逻辑/比较类目标在左，传送族源在前（`move A to B`，lea 的对象为地址）；P1 扩展 21 词：移位/旋转（`shift_left` 等，`sal` 省略）、符号扩展（`sign_extend_*_b_to_*_b` 位宽式，§3.7）、栈控制（`loop_if_*`、`jump_if_counter_zero`）、`exchange` |
+| v1.7 | 2026-08-15 | 新增 objdump `<...>` 符号支持（§4.5，Unix ELF 与 Windows PE 通用）：转换器占位符保护防误伤，`...` 省略标记透传；§5 新增 `exasmObjdumpRef` 组 |
+| v1.6 | 2026-08-15 | 新增操作数顺序约定（§4.4）：算术/逻辑/比较类目标在左，传送族源在前（`move A to B`，lea 的对象为地址）；P1 扩展 21 词：移位/旋转（`shift_left` 等，`sal` 省略）、符号扩展（`sign_extend_*_b_to_*_b` 位宽式，§3.7）、栈控制（`loop_if_*`、`jump_if_counter_zero`）、`exchange`；`jump_if_no_overflow` 统一为 `jump_if_not_overflow`；§5 语法组名对齐实现（`exasmReg32`、`exasmSegReg32/64`、`exasmRegRxBitSuffix`、`exasmRegRxDefault`，补 `exasmTodo`） |
 | v1.5 | 2026-08-15 | 新增 2.8 8/16 位寄存器表（21 条）：位宽后缀 `_8bit`/`_16bit`，高字节 `_high_` 命名；§5 新增 `exasmReg8`/`exasmReg16` 组 |
 | v1.4 | 2026-08-15 | §5 `exasmRegBitSuffix` 建议链接 `Special` → `Type`；r8 位宽匹配使用 `\v` 模式的裸 `>` 词尾边界（`\>` 在 very magic 下为字面字符） |
 | v1.3 | 2026-08-15 | `exclusive_or` 定位为可选拼写（非首选），`xor` 保持首选；补全 3.5 跳转表缺失的 6 条（`jc`/`jnc`/`jz`/`jnz`/`jp`/`jnp`）；条件跳转拼写以 `_or_equal` 为准（`jump_if_greater_or_equal` 等） |
@@ -317,5 +329,5 @@
 | v1.1 | 2026-08-15 | 位宽限定符定为后缀式（`r8_32bit`，原示例 `32bit_r8` 作废）；扩展传送统一为 `_with_` 拼写（`move_with_0_extend` / `move_with_sign_extend`）；新增 `add_with_carry` / `subtract_with_borrow` / `multiply_signed` / `divide_signed`；旧 `_with` 族标记为废弃兼容别名；§5 组名 `exasmRegBitPrefix` 改为后缀式 `exasmRegBitSuffix` |
 | v1.0 | - | 初稿 |
 
-**v1.6 终稿确认。**  
+**v1.7 终稿确认。**  
 所有规则已在对话中逐条达成一致，可以作为开发文档使用。

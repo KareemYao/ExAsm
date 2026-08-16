@@ -85,6 +85,37 @@ class TestVocabulary(unittest.TestCase):
                         check=True,
                     )
 
+    @unittest.skipUnless(shutil.which("vim"), "Vim is required")
+    def test_objdump_angle_symbols(self):
+        # objdump <> 符号（Unix ELF 与 Windows PE 通用）
+        cases = {
+            r"<[^>]\+>:": ("<add>:", "<.plt>:", "<main>:"),
+            r"<[^>]\+>": ("<add>", "<main+0x3f>", "<__libc_start_main@plt>", "<_start+0xe>"),
+        }
+        for pattern, words in cases.items():
+            for word in words:
+                with self.subTest(pattern=pattern, word=word):
+                    command = (
+                        f"if matchstr('{word}', '{pattern}') ==# ''"
+                        " | cquit | endif"
+                    )
+                    subprocess.run(
+                        [shutil.which("vim"), "-Nu", "NONE", "-n", "-es",
+                         "-c", command, "-c", "qa!"],
+                        check=True,
+                    )
+
+    def test_dynamic_label_regex(self):
+        after = (REPO / "after" / "syntax" / "exasm.vim").read_text(encoding="utf-8")
+        m = re.search(r"matchstr\(line, '([^']*)'\)", after)
+        self.assertIsNotNone(m)
+        pattern = m.group(1).replace(r"\zs", "").replace(r"\ze", "").replace(r"\=", "?")
+        rx = re.compile(pattern)
+        for ok in (".L1:", "start:", "_start:", "pc.a.test:"):
+            self.assertIsNotNone(rx.match(ok), ok)
+        for bad in ("1foo:", "  .bad", "no colon"):
+            self.assertIsNone(rx.match(bad), bad)
+
     def test_special_mov_words_covered_by_syntax(self):
         for word in intel2exasm.SPECIAL_INSTR.values():
             self.assertIsNotNone(COMPLEX_MOV_RE.fullmatch(word), word)
