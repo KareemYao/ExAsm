@@ -1,0 +1,135 @@
+; ExAsm 语法展示 —— Intel 源文件
+; 用 intel2exasm.py 可转换为 test.exasm（语义化方言）
+; 覆盖：全部指令助记符、寄存器全位宽、内存寻址、标签、注释
+
+start:
+
+    ; ---- 数据传送（方言为 move 族，源在前） ----
+    move                                Base, Accumulator ; 寄存器 → 寄存器
+    move                                [Stack_ptr], Accumulator ; 内存 → 寄存器
+    move                                Accumulator, [Base_ptr-8] ; 寄存器 → 内存
+    move                                42, [Base] ; 立即数 → 内存
+    move                                0x1A3F, Accumulator ; 立即数（十六进制）→ 寄存器
+    move_with_0_extend                  Base_8bit, Ex_Accumulator ; 零扩展（源在前）
+    move_with_sign_extend               Counter_16bit, Accumulator ; 符号扩展（源在前）
+    move_with_sign_extend_32b_to_64b    Ex_Accumulator, Accumulator ; 32→64 位符号扩展
+    load_effective_address              [Base_ptr+8], Accumulator ; 取有效地址（对象是地址，地址在前）
+    load_effective_address              [Accumulator+Counter*4+16], Counter ; 基址 + 索引*比例 + 位移
+    push                                Base_ptr
+    pop                                 Base_ptr
+    nop                                 
+
+    ; ---- 算术（方言 dest 在左） ----
+    add                                 Accumulator, 8
+    subtract                            Base, Counter
+    multiply                            Data
+    divide                              Source_Index
+    add_with_carry                      Accumulator, 1
+    subtract_with_borrow                Accumulator, 2
+    multiply_signed                     Accumulator, Base
+    divide_signed                       Counter
+    increment                           Accumulator
+    decrement                           Accumulator
+    negate                              Accumulator
+
+    ; ---- 逻辑 ----
+    and                                 Accumulator, 0xFF
+    or                                  Accumulator, Base
+    xor                                 Accumulator, Accumulator
+    not                                 Accumulator
+
+    ; ---- 移位 / 旋转 ----
+    shift_left                          Ex_Accumulator, 1
+    shift_right                         Accumulator, 2
+    shift_right_arithmetic              Ex_Base, 3
+    rotate_left                         Accumulator_16bit, 4
+    rotate_right                        Counter_16bit, 5
+    rotate_left_with_carry              Data_8bit, 1
+    rotate_right_with_carry             Base_high_8bit, 1
+
+    ; ---- 符号扩展（就地，无操作数） ----
+    sign_extend_8b_to_16b               
+    sign_extend_16b_to_32b              
+    sign_extend_32b_to_64b              
+    sign_extend_dividend_16b_to_32b     
+    sign_extend_dividend_32b_to_64b     
+    sign_extend_dividend_64b_to_128b    
+
+    ; ---- 比较 / 测试 ----
+    compare                             Accumulator, 0
+    test_bitwise_and                    Ex_Accumulator, Ex_Accumulator
+
+    ; ---- 跳转（方言 jump_if_* 全拼） ----
+    jump                                done
+    jump_if_equal                       done
+    jump_if_not_equal                   done
+    jump_if_greater                     done
+    jump_if_less                        done
+    jump_if_greater_or_equal            done
+    jump_if_less_or_equal               done
+    jump_if_above                       done
+    jump_if_above_or_equal              done
+    jump_if_below                       done
+    jump_if_below_or_equal              done
+    jump_if_carry                       done
+    jump_if_not_carry                   done
+    jump_if_zero                        done
+    jump_if_not_zero                    done
+    jump_if_overflow                    done
+    jump_if_not_overflow                done
+    jump_if_sign                        done
+    jump_if_not_sign                    done
+    jump_if_parity                      done
+    jump_if_not_parity                  done
+
+    ; ---- 栈 / 控制 ----
+    call                                print
+    return                              
+    leave                               
+    enter                               0
+    loop                                done
+    loop_if_not_equal                   done
+    loop_if_equal                       done
+    jump_if_counter_zero                done
+
+    ; ---- 交换 / 系统 ----
+    exchange                            Accumulator, Base
+    interrupt                           0x80
+    syscall                             
+    cpu_id                              
+
+    ; ---- 寄存器全位宽 ----
+    move                                r9_16bit, r8_8bit ; r8 位宽后缀
+    move                                r11, r10_32bit
+    move                                r13, r12
+    move                                0x0F, r15_32bit
+    move                                Base_8bit, Accumulator_8bit ; 8 位低位
+    move                                Base_high_8bit, Accumulator_high_8bit ; 8 位高位
+    move                                Data_8bit, Counter_8bit
+    move                                Data_high_8bit, Counter_high_8bit
+    move                                Dest_Index_8bit, Source_Index_8bit
+    move                                Base_ptr_8bit, Stack_ptr_8bit
+    move                                Base_16bit, Accumulator_16bit ; 16 位
+    move                                Data_16bit, Counter_16bit
+    move                                Base_ptr_16bit, Source_Index_16bit
+    move                                Accumulator_16bit, Stack_ptr_16bit
+    move                                Base_16bit, Instruction_ptr_16bit ; 16 位指令指针（仅作词汇展示）
+    move                                Code_Segment, Accumulator_16bit ; 段寄存器
+    move                                Data_Segment, Base_16bit
+    move                                Stack_Segment, Counter_16bit
+    move                                Extra_Segment, Data_16bit
+    move                                F_Segment, Source_Index_16bit
+    move                                G_Segment, Dest_Index_16bit
+
+    ; ---- 内存寻址 ----
+    move                                [Stack_ptr], Accumulator
+    move                                [Base_ptr+8], Accumulator
+    move                                [Accumulator+Counter*4], Accumulator
+    move                                [Ex_Source_Index+Ex_Dest_Index*2+16], Ex_Accumulator
+    move                                [Instruction_ptr+0x20], Accumulator
+
+    ; ---- 标签（含 . 前缀本地标签） ----
+.L1:
+    jump                                .L1
+
+done:

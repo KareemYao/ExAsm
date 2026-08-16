@@ -38,7 +38,7 @@ Omit the output file to print to stdout.
 
 ## Example
 
-`test.asm` (Intel) converts to `formated.exasm` (ExAsm) via `intel2exasm.py`.
+`test.asm` (Intel) converts to `test.exasm` (ExAsm) via `intel2exasm.py`.
 
 ## Tests
 

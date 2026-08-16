@@ -13,10 +13,10 @@ import intel2exasm
 
 SYNTAX = (REPO / "syntax" / "exasm.vim").read_text(encoding="utf-8")
 
-KEYWORD_RE = re.compile(r"^\s*syntax keyword (\w+) (.*)$")
+KEYWORD_RE = re.compile(r"^\s*syntax keyword (\w+) (.*?)(?:\s+contains=.*)?$")
 MATCH_RE = re.compile(r'^\s*syntax match (\w+)\s+"([^"]+)"')
 GROUPS = {
-    "exasmInstruction", "exasmReg8", "exasmReg16", "exasmReg32", "exasmReg64",
+    "exasmInstruction", "exasmReg32", "exasmReg64",
     "exasmSegReg32", "exasmSegReg64",
 }
 
@@ -61,9 +61,20 @@ class TestVocabulary(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_register_words_covered_by_syntax(self):
-        words = syntax_words()
         regs = set(intel2exasm.REG_REV_MAP.values()) | set(asm_to_intel.REG_MAP)
-        self.assertEqual([w for w in regs if w not in words], [])
+        # 8/16 位寄存器由 exasmReg8/exasmReg16 的基名交替 + _Nbit 后缀构成
+        bases = set()
+        for m in re.finditer(r"syntax match (?:exasmReg8|exasmReg16) \"\\v<\(([^)]+)\)_", SYNTAX):
+            bases.update(m.group(1).split("|"))
+        missing = []
+        for w in regs:
+            if w in SYNTAX:
+                continue
+            mm = re.match(r"^(.+)_(?:8|16)bit$", w)
+            if mm and mm.group(1) in bases:
+                continue
+            missing.append(w)
+        self.assertEqual(missing, [])
 
     @unittest.skipUnless(shutil.which("vim"), "Vim is required")
     def test_r8_r15_register_syntax_matches(self):
@@ -84,6 +95,46 @@ class TestVocabulary(unittest.TestCase):
                          "-c", command, "-c", "qa!"],
                         check=True,
                     )
+
+    @unittest.skipUnless(shutil.which("vim"), "Vim is required")
+    def test_bit_qualifier_highlight(self):
+        rtp = str(REPO).replace("\\", "/")
+        cases = {
+            "Accumulator_8bit": 12,
+            "Accumulator_high_8bit": 12,
+            "Counter_16bit": 8,
+        }
+        for line, col in cases.items():
+            with self.subTest(line=line):
+                subprocess.run(
+                    [shutil.which("vim"), "-Nu", "NONE", "-n", "-es",
+                     "-c", f"set rtp^={rtp}",
+                     "-c", "syntax on",
+                     "-c", "new",
+                     "-c", f"call setline(1, ['{line}'])",
+                     "-c", "set ft=exasm",
+                     "-c",
+                     f"if synIDattr(synID(1,{col},1),'name') !=# 'exasmBitQualifier' | cquit | endif",
+                     "-c", "qa!"],
+                    check=True,
+                )
+
+    @unittest.skipUnless(shutil.which("vim"), "Vim is required")
+    def test_r8_bit_suffix_whole_highlight(self):
+        # r8_32bit 整体 Type，不拆位宽后缀
+        rtp = str(REPO).replace("\\", "/")
+        subprocess.run(
+            [shutil.which("vim"), "-Nu", "NONE", "-n", "-es",
+             "-c", f"set rtp^={rtp}",
+             "-c", "syntax on",
+             "-c", "new",
+             "-c", "call setline(1, ['r8_32bit'])",
+             "-c", "set ft=exasm",
+             "-c",
+             "if synIDattr(synID(1,3,1),'name') !=# 'exasmRegRxBitSuffix' | cquit | endif",
+             "-c", "qa!"],
+            check=True,
+        )
 
     @unittest.skipUnless(shutil.which("vim"), "Vim is required")
     def test_objdump_angle_symbols(self):

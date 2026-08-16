@@ -75,15 +75,18 @@ syntax keyword exasmSegReg32 Code_Segment  Data_Segment  Stack_Segment
 syntax keyword exasmSegReg32 Extra_Segment 
 syntax keyword exasmSegReg64 F_Segment     G_Segment
 
-" R8-R15 with bit width suffix
+" 位宽限定符后缀（黄色，仅用于 8/16 位命名寄存器，含 _high_）
+syntax match exasmBitQualifier "\v_high_(8|16|32)bit|_(8|16|32)bit" contained
+
+" R8-R15 with bit width suffix（整体 Type，不拆位宽后缀）
 syntax match exasmRegRxBitSuffix "\v<r(1[0-5]|[8-9])_(8|16|32)bit>"
 " R8-R15 in Default
 syntax match exasmRegRxDefault   "\v<r(1[0-5]|[8-9])>" 
 
 " 8bit Register (low/high byte)
-syntax keyword exasmReg8 Accumulator_8bit Base_8bit Counter_8bit Data_8bit Source_Index_8bit Dest_Index_8bit Stack_ptr_8bit Base_ptr_8bit Accumulator_high_8bit Base_high_8bit Counter_high_8bit Data_high_8bit
+syntax match exasmReg8 "\v<(Accumulator_high|Base_high|Counter_high|Data_high|Accumulator|Base|Counter|Data|Source_Index|Dest_Index|Stack_ptr|Base_ptr)_8bit>" contains=exasmBitQualifier
 " 16bit Register
-syntax keyword exasmReg16 Accumulator_16bit Base_16bit Counter_16bit Data_16bit Source_Index_16bit Dest_Index_16bit Stack_ptr_16bit Base_ptr_16bit Instruction_ptr_16bit
+syntax match exasmReg16 "\v<(Accumulator|Base|Counter|Data|Source_Index|Dest_Index|Stack_ptr|Base_ptr|Instruction_ptr)_16bit>" contains=exasmBitQualifier
 
 " ---- 5. Memory Access ----
 syntax region exasmMemory start="\[" end="\]"
@@ -119,6 +122,7 @@ highlight default link exasmRegRxBitSuffix Type
 highlight default link exasmRegRxDefault    Type
 highlight default link exasmReg8            Type
 highlight default link exasmReg16           Type
+highlight default link exasmBitQualifier    Identifier
 highlight default link exasmMemory          String
 highlight default link exasmNumber          Number
 highlight default link exasmAddrOp          Operator
@@ -135,6 +139,7 @@ if exists('g:colors_name')
         highlight exasmSegReg32             ctermfg=109, guifg=#83a598 
         highlight exasmSegReg64             ctermfg=109, guifg=#83a598 
         highlight exasmRegRxBitSuffix        ctermfg=109, guifg=#83a598 
+        highlight exasmBitQualifier          ctermfg=108, guifg=#8ec07c 
         highlight exasmRegRxDefault          ctermfg=109, guifg=#83a598 
         highlight exasmReg8                  ctermfg=109, guifg=#83a598 
         highlight exasmReg16                 ctermfg=109, guifg=#83a598 
